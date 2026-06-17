@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>해담어학원 · 도서 대여 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f3ef;--surface:#fff;--surface2:#eeebe5;--border:#e0dbd3;--border2:#ccc7bf;
+  --text:#1c1a17;--text2:#6b6560;--text3:#a09a92;
+  --accent:#2b5f3e;--accent-light:#e8f2ec;--accent-text:#1e4a30;
+  --accent2:#8b5e3c;--accent2-light:#f5ede6;
+  --warn:#92400e;--warn-bg:#fef3c7;--err:#991b1b;--err-bg:#fee2e2;
+  --ok:#166534;--ok-bg:#dcfce7;--blue:#1e40af;--blue-bg:#dbeafe;
+  --purple:#6d28d9;--purple-bg:#ede9fe;
+  --radius:8px;--radius-lg:14px;
+  --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05);
+  --shadow-lg:0 4px 16px rgba(0,0,0,.10)
+}
+body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;min-height:100vh}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.5rem;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200;box-shadow:var(--shadow)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:30px;height:30px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;color:white;font-size:13px;font-weight:700}
+.logo-title{font-size:14px;font-weight:600}.logo-sub{font-size:11px;color:var(--text3)}
+.sync-badge{font-size:11px;padding:3px 10px;border-radius:99px;background:var(--accent-light);color:var(--accent-text);font-weight:500}
+.sync-badge.err{background:var(--err-bg);color:var(--err)}
+.nav-tabs{display:flex;gap:2px;background:var(--surface2);border-radius:10px;padding:3px}
+.nav-tab{padding:6px 16px;border-radius:7px;border:none;background:transparent;font-size:13px;font-weight:500;font-family:"Noto Sans KR",sans-serif;color:var(--text2);cursor:pointer;transition:all .15s}
+.nav-tab.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+.nav-tab:hover:not(.active){background:rgba(255,255,255,.5)}
+main{max-width:980px;margin:0 auto;padding:1.5rem}
+.page{display:none}.page.active{display:block}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;box-shadow:var(--shadow);margin-bottom:1rem}
+.card-title{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:1rem}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:1.25rem}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.stat-num{font-size:28px;font-weight:600;font-family:"DM Mono",monospace;line-height:1}
+.stat-label{font-size:11px;color:var(--text3);margin-top:3px}
+.stat.warn .stat-num{color:var(--warn)}.stat.ok .stat-num{color:var(--ok)}.stat.blue .stat-num{color:var(--blue)}
+.scan-input{height:46px;border:2px solid var(--border2);border-radius:var(--radius);padding:0 14px;font-size:15px;font-family:"DM Mono",monospace;background:var(--bg);outline:none;transition:all .15s;width:100%}
+.scan-input:focus{border-color:var(--accent);background:white}
+.scan-input::placeholder{font-family:"Noto Sans KR",sans-serif;font-size:13px;color:var(--text3)}
+.btn{height:40px;padding:0 16px;border-radius:var(--radius);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:13px;font-weight:500;font-family:"Noto Sans KR",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--surface2)}.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:white}
+.btn-primary:hover{background:var(--accent-text)}
+.btn-sm{height:30px;padding:0 10px;font-size:12px}
+.btn-danger{color:var(--err)}.btn-danger:hover{background:var(--err-bg);border-color:#fca5a5}
+.btn-return{background:var(--ok-bg);border-color:#86efac;color:var(--ok)}
+.btn-cancel{background:var(--warn-bg);border-color:#fcd34d;color:var(--warn)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.form-group label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:500}
+.form-group input,.form-group select{width:100%;height:38px;border:1px solid var(--border2);border-radius:var(--radius);padding:0 10px;font-size:13px;font-family:"Noto Sans KR",sans-serif;background:var(--bg);outline:none;transition:border-color .15s}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);background:white}
+.table-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow)}
+.table-head{display:grid;background:var(--surface2);border-bottom:1px solid var(--border);padding:0 12px}
+.th{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;padding:9px 8px}
+.table-row{display:grid;padding:0 12px;border-bottom:1px solid var(--border);align-items:center;transition:background .1s}
+.table-row:last-child{border-bottom:none}.table-row:hover{background:var(--bg)}
+.td{padding:10px 8px;font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:2px 8px;border-radius:99px}
+.badge-ok{background:var(--ok-bg);color:var(--ok)}.badge-warn{background:var(--warn-bg);color:var(--warn)}
+.badge-err{background:var(--err-bg);color:var(--err)}.badge-blue{background:var(--blue-bg);color:var(--blue)}
+.badge-gray{background:var(--surface2);color:var(--text2)}.badge-accent{background:var(--accent-light);color:var(--accent-text)}
+.badge-purple{background:var(--purple-bg);color:var(--purple)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:500;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--radius-lg);padding:1.5rem;width:520px;max-width:95vw;box-shadow:var(--shadow-lg);animation:slideUp .2s ease}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-size:15px;font-weight:600;margin-bottom:1.25rem}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem}
+.alert{padding:10px 14px;border-radius:var(--radius);font-size:13px;display:none}
+.alert.show{display:block}
+.alert-ok{background:var(--ok-bg);color:var(--ok);border:1px solid #86efac}
+.alert-err{background:var(--err-bg);color:var(--err);border:1px solid #fca5a5}
+.alert-warn{background:var(--warn-bg);color:var(--warn);border:1px solid #fcd34d}
+.empty{padding:3rem;text-align:center;color:var(--text3)}
+.empty-icon{font-size:36px;margin-bottom:8px;opacity:.4}
+.student-avatar{width:44px;height:44px;background:var(--accent-light);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--accent-text);flex-shrink:0}
+.overdue-row{background:#fff9f9!important}
+.tip{font-size:12px;color:var(--text3);margin-top:6px;display:flex;align-items:center;gap:4px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--accent);display:inline-block;flex-shrink:0}
+.rent-panel{display:grid;grid-template-columns:200px 1fr;gap:12px;margin-top:1rem}
+.class-list{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow)}
+.class-list-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border)}
+.class-item{padding:10px 14px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border);transition:all .12s;display:flex;align-items:center;justify-content:space-between}
+.class-item:last-child{border-bottom:none}.class-item:hover{background:var(--accent-light)}
+.class-item.active{background:var(--accent);color:white;font-weight:600}
+.class-item.active .class-count{background:rgba(255,255,255,.25);color:white}
+.class-count{font-size:11px;padding:1px 7px;border-radius:99px;background:var(--surface2);color:var(--text3)}
+.student-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow)}
+.student-panel-title{font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.4px;padding:10px 14px;background:var(--surface2);border-bottom:1px solid var(--border)}
+.student-card{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border);transition:all .12s;display:flex;align-items:center;gap:10px}
+.student-card:last-child{border-bottom:none}.student-card:hover{background:var(--accent-light)}
+.student-card.duplicate{background:#fffbeb;border-left:3px solid #f59e0b}
+.sc-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-light);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--accent-text);flex-shrink:0}
+.sc-name{font-size:13px;font-weight:500}.sc-sub{font-size:11px;color:var(--text3)}
+.sc-badges{margin-left:auto;display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.upload-label{cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px;border-radius:var(--radius);border:1px solid var(--accent);background:var(--accent);color:white;font-size:13px;font-weight:500;font-family:"Noto Sans KR",sans-serif;transition:all .15s}
+.upload-label:hover{background:var(--accent-text)}
+/* 고정 학생 배너 */
+.fixed-student-banner{background:var(--blue);color:white;border-radius:var(--radius-lg);padding:14px 20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow-lg)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-mark">해</div>
+    <div><div class="logo-title">해담어학원</div><div class="logo-sub">도서 대여 관리</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <span class="sync-badge" id="sync-badge">연결 중...</span>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage(0)">대여·반납</button>
+      <button class="nav-tab" onclick="showPage(1)">학생 관리</button>
+      <button class="nav-tab" onclick="showPage(2)">도서 관리</button>
+      <button class="nav-tab" onclick="showPage(3)">전체 기록</button>
+    </div>
+  </div>
+</header>
+<main>
+
+<!-- 대여반납 -->
+<div class="page active" id="page-0">
+  <div class="stats-grid">
+    <div class="stat blue"><div class="stat-num" id="st-students">0</div><div class="stat-label">등록 학생</div></div>
+    <div class="stat"><div class="stat-num" id="st-books">0</div><div class="stat-label">등록 도서</div></div>
+    <div class="stat ok"><div class="stat-num" id="st-renting">0</div><div class="stat-label">대여 중</div></div>
+    <div class="stat warn"><div class="stat-num" id="st-overdue">0</div><div class="stat-label">연체</div></div>
+  </div>
+
+  <!-- 모드 선택 -->
+  <div class="card">
+    <div class="card-title">대여 방식 선택</div>
+    <div style="display:flex;gap:8px">
+      <button id="mode-book-btn" class="btn btn-primary" onclick="setRentMode('book')">📖 책 먼저 스캔</button>
+      <button id="mode-student-btn" class="btn" onclick="setRentMode('student')">👤 학생 먼저 선택</button>
+    </div>
+    <div style="margin-top:8px;font-size:12px;color:var(--text3)" id="mode-desc">책을 스캔하면 학생을 선택해서 대여해요</div>
+  </div>
+
+  <!-- 책 먼저 스캔 모드 -->
+  <div id="mode-book-wrap">
+    <div class="card">
+      <div class="card-title">도서 스캔</div>
+      <input type="text" id="scan-field" class="scan-input" placeholder="바코드 스캔 또는 ISBN 입력 후 Enter" autocomplete="off">
+      <div class="tip"><span class="dot"></span>대여 중인 책 스캔 → 반납 / 미대여 책 스캔 → 아래에서 학생 선택</div>
+      <div id="scan-alert" class="alert" style="margin-top:10px;margin-bottom:0"></div>
+    </div>
+    <div id="rent-wrap" style="display:none">
+      <div style="background:var(--accent);color:white;border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;box-shadow:var(--shadow-lg)">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="font-size:28px">📖</div>
+          <div>
+            <div id="rent-book-name" style="font-size:18px;font-weight:700;line-height:1.3"></div>
+            <div style="margin-top:5px;display:flex;gap:8px;align-items:center">
+              <span id="rent-book-ar" style="font-size:12px;background:rgba(255,255,255,.2);padding:2px 10px;border-radius:99px;display:none"></span>
+              <span id="rent-book-qty" style="font-size:12px;background:rgba(255,255,255,.2);padding:2px 10px;border-radius:99px"></span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="cancelBookRent()" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3);color:white">취소</button>
+      </div>
+      <div style="margin-bottom:10px;display:flex;align-items:center;gap:10px">
+        <span style="font-size:12px;color:var(--text2)">대여 기간</span>
+        <select id="rent-days" style="height:32px;border:1px solid var(--border2);border-radius:var(--radius);padding:0 10px;font-size:13px;font-family:Noto Sans KR,sans-serif;outline:none;background:var(--surface)">
+          <option value="7">1주 (7일)</option><option value="14" selected>2주 (14일)</option>
+          <option value="21">3주 (21일)</option><option value="30">1개월 (30일)</option>
+        </select>
+      </div>
+      <div class="rent-panel">
+        <div class="class-list"><div class="class-list-title">반 선택</div><div id="rent-class-list"></div></div>
+        <div class="student-panel">
+          <div class="student-panel-title" id="rent-student-title">반을 선택하면 학생 목록이 나와요</div>
+          <div id="rent-student-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 학생 먼저 선택 모드 -->
+  <div id="mode-student-wrap" style="display:none">
+    <div id="student-fixed-banner" style="display:none">
+      <div class="fixed-student-banner">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:24px">👤</div>
+          <div>
+            <div id="fixed-student-name" style="font-size:16px;font-weight:700"></div>
+            <div id="fixed-student-sub" style="font-size:12px;opacity:.85"></div>
+          </div>
+        </div>
+        <button class="btn btn-sm" onclick="clearFixedStudent()" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3);color:white">학생 변경</button>
+      </div>
+      <div class="card">
+        <div class="card-title">책 스캔 (연속 대여 가능)</div>
+        <input type="text" id="scan-field-s" class="scan-input" placeholder="바코드 스캔 또는 ISBN 입력 후 Enter" autocomplete="off">
+        <div style="margin-top:8px;display:flex;align-items:center;gap:10px">
+          <span style="font-size:12px;color:var(--text2)">대여 기간</span>
+          <select id="rent-days-s" style="height:32px;border:1px solid var(--border2);border-radius:var(--radius);padding:0 10px;font-size:13px;font-family:Noto Sans KR,sans-serif;outline:none;background:var(--surface)">
+            <option value="7">1주 (7일)</option><option value="14" selected>2주 (14일)</option>
+            <option value="21">3주 (21일)</option><option value="30">1개월 (30일)</option>
+          </select>
+        </div>
+        <div id="scan-alert-s" class="alert" style="margin-top:10px;margin-bottom:0"></div>
+      </div>
+    </div>
+    <div id="student-select-panel">
+      <div class="rent-panel">
+        <div class="class-list"><div class="class-list-title">반 선택</div><div id="sel-class-list"></div></div>
+        <div class="student-panel">
+          <div class="student-panel-title" id="sel-student-title">반을 선택하면 학생 목록이 나와요</div>
+          <div id="sel-student-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 연체 -->
+  <div id="overdue-wrap" style="display:none;margin-top:1.25rem">
+    <div style="font-size:13px;font-weight:600;color:var(--warn);margin-bottom:8px">⚠ 연체 도서</div>
+    <div class="table-wrap">
+      <div class="table-head" style="grid-template-columns:2fr 2fr 1fr 1fr 80px">
+        <div class="th">학생</div><div class="th">도서</div><div class="th">대여일</div><div class="th">연체일수</div><div class="th"></div>
+      </div>
+      <div id="overdue-list"></div>
+    </div>
+  </div>
+
+  <!-- 현재 대여 중 -->
+  <div style="margin-top:1.25rem">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px;color:var(--text2)">현재 대여 중</div>
+    <div class="table-wrap">
+      <div class="table-head" style="grid-template-columns:2fr 2fr 1fr 1fr 100px">
+        <div class="th">학생</div><div class="th">도서</div><div class="th">대여일</div><div class="th">반납예정</div><div class="th"></div>
+      </div>
+      <div id="renting-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 학생 관리 -->
+<div class="page" id="page-1">
+  <div class="card">
+    <div class="card-title">학생 등록</div>
+    <div class="form-grid">
+      <div class="form-group"><label>이름</label><input type="text" id="s-name" placeholder="홍길동"></div>
+      <div class="form-group"><label>학년</label>
+        <select id="s-grade">
+          <option value="">선택</option>
+          <option>초1</option><option>초2</option><option>초3</option>
+          <option>초4</option><option>초5</option><option>초6</option>
+          <option>중1</option><option>중2</option><option>중3</option>
+        </select>
+      </div>
+      <div class="form-group"><label>연락처</label><input type="text" id="s-phone" placeholder="010-0000-0000"></div>
+      <div class="form-group" style="grid-column:1/3">
+        <label>반</label>
+        <div style="display:flex;gap:6px">
+          <select id="s-class" style="flex:1;height:38px;border:1px solid var(--border2);border-radius:var(--radius);padding:0 10px;font-size:13px;font-family:Noto Sans KR,sans-serif;outline:none;background:var(--bg)">
+            <option value="">기존 반 선택</option>
+          </select>
+          <input type="text" id="s-class-new" placeholder="새 반 이름 입력 (예: G1)" style="flex:1">
+        </div>
+      </div>
+    </div>
+    <div class="tip" style="margin-bottom:8px"><span class="dot"></span>기존 반은 드롭다운 선택, 새 반은 오른쪽에 입력하세요</div>
+    <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+      <button class="btn btn-primary" onclick="addStudent()">학생 추가</button>
+      <div id="student-alert" class="alert" style="margin:0;flex:1"></div>
+    </div>
+  </div>
+  <div id="student-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px"></div>
+  <div class="table-wrap">
+    <div class="table-head" style="grid-template-columns:2fr 1fr 1fr 1.5fr 1fr 1fr 100px">
+      <div class="th">이름</div><div class="th">반</div><div class="th">학년</div><div class="th">연락처</div><div class="th">대여중</div><div class="th">누적</div><div class="th"></div>
+    </div>
+    <div id="student-list"></div>
+  </div>
+</div>
+
+<!-- 도서 관리 -->
+<div class="page" id="page-2">
+  <div class="card" style="border:2px dashed var(--border2)">
+    <div class="card-title">📦 CSV 일괄 업로드</div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <label class="upload-label">파일 선택 (CSV)<input type="file" id="bulk-input" accept=".csv" style="display:none"></label>
+      <button class="btn" onclick="dlTemplate()">양식 다운로드</button>
+      <span style="font-size:12px;color:var(--text3)">열 순서: 제목 · ISBN/코드 · 보유권수 · AR레벨</span>
+    </div>
+    <div id="bulk-alert" class="alert" style="margin:0"></div>
+    <div class="tip"><span class="dot"></span>ISBN 스캐너에서 내보낸 CSV를 바로 업로드할 수 있어요</div>
+  </div>
+  <div class="card">
+    <div class="card-title">도서 개별 등록</div>
+    <div style="display:flex;gap:4px;margin-bottom:14px">
+      <button id="mode-isbn-btn" class="btn btn-primary btn-sm" onclick="setBookMode(0)">ISBN 스캔으로 등록</button>
+      <button id="mode-manual-btn" class="btn btn-sm" onclick="setBookMode(1)">직접 입력 (ISBN 없는 책)</button>
+    </div>
+    <div id="book-mode-0">
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <input type="text" id="book-isbn-field" class="scan-input" placeholder="ISBN 스캔 또는 입력 후 Enter" autocomplete="off" style="height:40px">
+        <button class="btn btn-primary" onclick="lookupISBN()">자동 조회</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/3"><label>제목</label><input type="text" id="b-title" placeholder="자동 입력 또는 직접 입력"></div>
+        <div class="form-group"><label>AR 레벨</label><input type="text" id="b-ar" placeholder="예: 3.5"></div>
+        <div class="form-group"><label>ISBN</label><input type="text" id="b-isbn" placeholder="자동 입력" readonly style="color:var(--text3)"></div>
+        <div class="form-group"><label>보유권수</label><input type="number" id="b-qty" value="1" min="1"></div>
+      </div>
+      <div id="isbn-status" class="tip" style="margin-top:6px"></div>
+    </div>
+    <div id="book-mode-1" style="display:none">
+      <div style="background:var(--accent2-light);border-radius:var(--radius);padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--accent2)">
+        ISBN이 없는 책은 임의 코드를 입력하세요. (예: HD-001)
+      </div>
+      <div class="form-grid">
+        <div class="form-group" style="grid-column:1/3"><label>제목 *</label><input type="text" id="bm-title" placeholder="책 제목을 입력하세요"></div>
+        <div class="form-group"><label>AR 레벨</label><input type="text" id="bm-ar" placeholder="예: 3.5"></div>
+        <div class="form-group"><label>임의 코드 *</label><input type="text" id="bm-code" placeholder="예: HD-001"></div>
+        <div class="form-group"><label>보유권수</label><input type="number" id="bm-qty" value="1" min="1"></div>
+      </div>
+    </div>
+    <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+      <button class="btn btn-primary" onclick="addBook()">도서 추가</button>
+      <div id="book-alert" class="alert" style="margin:0;flex:1"></div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+    <div style="font-size:13px;color:var(--text2)">전체 <b id="book-total-count">0</b>권 · <span id="book-page-info" style="color:var(--text3)"></span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span id="book-selected-info" style="font-size:12px;color:var(--text3)"></span>
+      <button class="btn btn-sm btn-danger" id="book-bulk-del-btn" onclick="bulkDelBooks()" style="display:none">선택 삭제</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-head" style="grid-template-columns:36px 2.5fr 1.2fr 80px 80px 80px 60px">
+      <div class="th" style="display:flex;align-items:center;justify-content:center">
+        <input type="checkbox" id="book-check-all" onchange="toggleAllBooks(this.checked)" style="cursor:pointer;width:15px;height:15px">
+      </div>
+      <div class="th">제목</div><div class="th">ISBN/코드</div><div class="th">AR</div><div class="th">보유</div><div class="th">대여중</div><div class="th"></div>
+    </div>
+    <div id="book-list"></div>
+  </div>
+  <div id="book-pagination" style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px"></div>
+</div>
+
+<!-- 전체 기록 -->
+<div class="page" id="page-3">
+  <div style="display:flex;gap:8px;margin-bottom:1rem;align-items:center;flex-wrap:wrap">
+    <input type="text" id="h-search" placeholder="학생 이름 또는 도서 검색..." style="height:38px;border:1px solid var(--border2);border-radius:var(--radius);padding:0 12px;font-size:13px;font-family:Noto Sans KR,sans-serif;outline:none;background:var(--surface);flex:1;min-width:180px" oninput="renderHistory()">
+    <select id="h-filter" style="height:38px;border:1px solid var(--border2);border-radius:var(--radius);padding:0 10px;font-size:13px;font-family:Noto Sans KR,sans-serif;outline:none;background:var(--surface)" onchange="renderHistory()">
+      <option value="all">전체</option><option value="renting">대여 중</option>
+      <option value="returned">반납 완료</option><option value="overdue">연체</option>
+      <option value="cancelled">취소됨</option>
+    </select>
+    <button class="btn" onclick="exportCSV()">CSV 내보내기</button>
+  </div>
+  <div class="table-wrap">
+    <div class="table-head" style="grid-template-columns:1.5fr 2.5fr 1fr 1fr 1fr 90px">
+      <div class="th">학생</div><div class="th">도서</div><div class="th">대여일</div><div class="th">반납예정</div><div class="th">반납일</div><div class="th">상태</div>
+    </div>
+    <div id="history-list"></div>
+  </div>
+</div>
+</main>
+
+<!-- 반납 모달 -->
+<div class="modal-bg" id="modal-return">
+  <div class="modal">
+    <div class="modal-title">✅ 반납 처리</div>
+    <div id="return-info" style="background:var(--ok-bg);border-radius:var(--radius);padding:12px 14px;margin-bottom:1rem;font-size:13px;line-height:1.8"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-return')">취소</button>
+      <button class="btn btn-return" onclick="doReturn()">반납 확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 대여취소 확인 모달 -->
+<div class="modal-bg" id="modal-cancel">
+  <div class="modal">
+    <div class="modal-title">🚫 대여 취소</div>
+    <div id="cancel-info" style="background:var(--warn-bg);border:1px solid #fcd34d;border-radius:var(--radius);padding:12px 14px;margin-bottom:1rem;font-size:13px;line-height:1.8"></div>
+    <div style="font-size:13px;color:var(--text2)">대여 취소 기록이 남아요. 계속할까요?</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-cancel')">닫기</button>
+      <button class="btn btn-cancel" onclick="doCancel()">대여 취소 확인</button>
+    </div>
+  </div>
+</div>
+
+<!-- 중복 모달 -->
+<div class="modal-bg" id="modal-dup">
+  <div class="modal">
+    <div class="modal-title">⚠️ 이전에 읽은 책이에요</div>
+    <div id="dup-info" style="background:var(--warn-bg);border:1px solid #fcd34d;border-radius:var(--radius);padding:12px 14px;margin-bottom:1rem;font-size:13px;line-height:1.9"></div>
+    <div style="font-size:13px;color:var(--text2)">그래도 대여를 진행할까요?</div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-dup')">취소</button>
+      <button class="btn btn-primary" onclick="doDupRent()">그래도 대여</button>
+    </div>
+  </div>
+</div>
+
+<!-- 학생 상세 모달 -->
+<div class="modal-bg" id="modal-student">
+  <div class="modal" style="width:560px">
+    <div id="student-detail"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="exportDetailCSV()">📥 내보내기</button>
+      <button class="btn" onclick="closeModal('modal-student')">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var SUPA_URL = "https://qkevixxjystsfuhcnafm.supabase.co";
+var SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFrZXZpeHhqeXN0c2Z1aGNuYWZtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwNzQ0MjcsImV4cCI6MjA5NjY1MDQyN30.K1TOhql28jDGX4T0cM-NnjpBFcl0HaSc1KIE98Af_RQ";
+
+async function supa(method, table, body, params) {
+  var url = SUPA_URL + "/rest/v1/" + table;
+  if (params) url += "?" + params;
+  var opts = {
+    method: method,
+    headers: {
+      "apikey": SUPA_KEY,
+      "Authorization": "Bearer " + SUPA_KEY,
+      "Content-Type": "application/json",
+      "Prefer": "return=representation"
+    }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  var res = await fetch(url, opts);
+  if (!res.ok) { var e = await res.text(); throw new Error(e); }
+  var text = await res.text();
+  return text ? JSON.parse(text) : [];
+}
+
+async function fetchAll(table) {
+  var all = [], offset = 0, limit = 1000;
+  while (true) {
+    var batch = await supa("GET", table, null, "order=id&limit=" + limit + "&offset=" + offset);
+    if (!batch || batch.length === 0) break;
+    all = all.concat(batch);
+    if (batch.length < limit) break;
+    offset += limit;
+  }
+  return all;
+}
+
+var students = [], books = [], loans = [];
+var pendingISBN = null, pendingSid = null;
+var selClass = null, selClassS = null;
+var stuFilter = "all";
+var detailSid = null, detailMonth = null;
+var bookMode = 0, rentMode = "book";
+var fixedStudentId = null;
+var bookPage = 0, bookPageSize = 500;
+var selectedBooks = {};
+
+async function loadAll() {
+  try {
+    students = await fetchAll("students");
+    books    = await fetchAll("books");
+    loans    = await fetchAll("loans");
+    setSyncBadge(true);
+    updateStats();
+    renderScanPage();
+  } catch(e) { setSyncBadge(false); }
+}
+
+function setSyncBadge(ok) {
+  var b = document.getElementById("sync-badge");
+  if (ok) { b.textContent = "클라우드 연결됨"; b.className = "sync-badge"; }
+  else     { b.textContent = "연결 오류";       b.className = "sync-badge err"; }
+}
+
+function showPage(n) {
+  var pages = document.querySelectorAll(".page");
+  var tabs  = document.querySelectorAll(".nav-tab");
+  for (var i = 0; i < pages.length; i++) pages[i].classList.remove("active");
+  for (var i = 0; i < tabs.length;  i++) tabs[i].classList.remove("active");
+  document.getElementById("page-" + n).classList.add("active");
+  tabs[n].classList.add("active");
+  if (n === 0) renderScanPage();
+  if (n === 1) { renderClassSel(); renderStudents(); }
+  if (n === 2) renderBooks();
+  if (n === 3) renderHistory();
+}
+
+function getClasses() {
+  var seen = {}, arr = [];
+  for (var i = 0; i < students.length; i++) {
+    var cn = students[i].class_name;
+    if (cn && !seen[cn]) { seen[cn] = true; arr.push(cn); }
+  }
+  return arr.sort();
+}
+
+function fmtD(iso) { if (!iso) return "-"; var d = new Date(iso); return (d.getMonth()+1)+"/"+d.getDate(); }
+function fmtFull(iso) { if (!iso) return "-"; var d = new Date(iso); return d.getFullYear()+"년 "+(d.getMonth()+1)+"월 "+d.getDate()+"일"; }
+
+function showAlert(id, msg, type) {
+  var el = document.getElementById(id);
+  el.className = "alert alert-" + type + " show";
+  el.textContent = msg;
+  setTimeout(function() { el.className = "alert"; el.textContent = ""; }, 4000);
+}
+
+function openModal(id)  { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+var modals = document.querySelectorAll(".modal-bg");
+for (var mi = 0; mi < modals.length; mi++) {
+  (function(m) { m.addEventListener("click", function(e) { if (e.target===m) m.classList.remove("open"); }); })(modals[mi]);
+}
+
+// ── 대여 모드 전환 ──
+function setRentMode(mode) {
+  rentMode = mode;
+  document.getElementById("mode-book-wrap").style.display    = mode === "book"    ? "" : "none";
+  document.getElementById("mode-student-wrap").style.display = mode === "student" ? "" : "none";
+  document.getElementById("mode-book-btn").className    = "btn" + (mode === "book"    ? " btn-primary" : "");
+  document.getElementById("mode-student-btn").className = "btn" + (mode === "student" ? " btn-primary" : "");
+  var desc = document.getElementById("mode-desc");
+  if (mode === "book") desc.textContent = "책을 스캔하면 학생을 선택해서 대여해요";
+  else desc.textContent = "학생을 먼저 고정하고 책을 연속으로 스캔해서 여러 권 대여해요";
+  if (mode === "student") renderSelClasses();
+}
+
+// ── 책 먼저 스캔 모드 ──
+document.getElementById("scan-field").addEventListener("keydown", function(e) { if (e.key==="Enter") processScan(); });
+document.getElementById("scan-field").focus();
+
+function processScan() {
+  var raw  = document.getElementById("scan-field").value.trim();
+  var code = raw.replace(/[^0-9A-Za-z\-]/g, "");
+  document.getElementById("scan-field").value = "";
+  if (!code) return;
+  var loan = null;
+  for (var i = 0; i < loans.length; i++) { if (loans[i].isbn===code && !loans[i].returned_at && !loans[i].cancelled) { loan=loans[i]; break; } }
+  if (loan) {
+    cancelBookRent();
+    var s=null, b=null;
+    for (var i=0;i<students.length;i++) if(students[i].id===loan.student_id){s=students[i];break;}
+    for (var i=0;i<books.length;i++) if(books[i].isbn===code){b=books[i];break;}
+    var od = Math.floor((new Date()-new Date(loan.due_date))/86400000);
+    document.getElementById("return-info").innerHTML =
+      "<b>도서:</b> "+(b?b.title:code)+"<br><b>학생:</b> "+(s?s.name+" ("+s.class_name+" "+s.grade+")":"?")+"<br><b>대여일:</b> "+fmtD(loan.rented_at)+"<br><b>반납예정:</b> "+fmtD(loan.due_date)+
+      (od>0?"<br><span style='color:var(--warn);font-weight:600'>⚠ "+od+"일 연체</span>":"");
+    window._retLoanId = loan.id;
+    openModal("modal-return");
+  } else {
+    var bk=null;
+    for (var i=0;i<books.length;i++) if(books[i].isbn===code){bk=books[i];break;}
+    if (!bk) { showAlert("scan-alert","등록되지 않은 도서예요. [도서 관리]에서 먼저 등록해주세요.","err"); return; }
+    var cnt=0;
+    for (var i=0;i<loans.length;i++) if(loans[i].isbn===code&&!loans[i].returned_at&&!loans[i].cancelled) cnt++;
+    if (cnt>=bk.qty) { showAlert("scan-alert","모든 보유 권수("+bk.qty+"권)가 대여 중이에요.","err"); return; }
+    pendingISBN=code;
+    document.getElementById("rent-book-name").textContent=bk.title;
+    var arEl=document.getElementById("rent-book-ar");
+    if (bk.ar){arEl.textContent="AR "+bk.ar;arEl.style.display="";}else{arEl.style.display="none";}
+    document.getElementById("rent-book-qty").textContent="보유 "+bk.qty+"권 · 대여가능 "+(bk.qty-cnt)+"권";
+    selClass=null; renderRentClasses(); renderRentStudents(null);
+    document.getElementById("rent-wrap").style.display="block";
+    document.getElementById("scan-field").focus();
+  }
+}
+
+function cancelBookRent() {
+  pendingISBN=null; pendingSid=null; selClass=null;
+  document.getElementById("rent-wrap").style.display="none";
+}
+
+function renderRentClasses() {
+  var cls=getClasses(), el=document.getElementById("rent-class-list");
+  if (!cls.length){el.innerHTML="<div style='padding:1rem;font-size:12px;color:var(--text3);text-align:center'>등록된 반이 없어요</div>";return;}
+  var html="";
+  for (var i=0;i<cls.length;i++){
+    var c=cls[i],cnt=0;
+    for(var j=0;j<students.length;j++) if(students[j].class_name===c) cnt++;
+    html+="<div class='class-item"+(selClass===c?" active":"")+"' onclick='pickRentClass(\""+c+"\")'><span>"+c+"</span><span class='class-count'>"+cnt+"명</span></div>";
+  }
+  el.innerHTML=html;
+}
+
+function pickRentClass(c){selClass=c;renderRentClasses();renderRentStudents(c);}
+
+function renderRentStudents(cls) {
+  var title=document.getElementById("rent-student-title"), el=document.getElementById("rent-student-list");
+  if (!cls){title.textContent="반을 선택하면 학생 목록이 나와요";el.innerHTML="<div style='padding:2rem;font-size:12px;color:var(--text3);text-align:center'>← 왼쪽에서 반을 선택하세요</div>";return;}
+  var arr=[];
+  for(var i=0;i<students.length;i++) if(students[i].class_name===cls) arr.push(students[i]);
+  title.textContent=cls+" · "+arr.length+"명";
+  if (!arr.length){el.innerHTML="<div style='padding:2rem;font-size:12px;color:var(--text3);text-align:center'>이 반에 학생이 없어요</div>";return;}
+  var html="";
+  for (var i=0;i<arr.length;i++){
+    var s=arr[i],renting=0,prev=null;
+    for(var j=0;j<loans.length;j++){
+      if(loans[j].student_id===s.id){
+        if(!loans[j].returned_at&&!loans[j].cancelled) renting++;
+        if(pendingISBN&&loans[j].isbn===pendingISBN&&loans[j].returned_at&&!loans[j].cancelled&&!prev) prev=loans[j];
+      }
+    }
+    var isDup=!!prev;
+    html+="<div class='student-card"+(isDup?" duplicate":"")+"' onclick='pickRentStudent("+s.id+")'>" +
+      "<div class='sc-avatar'>"+s.name[0]+"</div>" +
+      "<div><div class='sc-name'>"+s.name+"</div><div class='sc-sub'>"+(s.grade||"")+(s.phone?" · "+s.phone:"")+"</div>" +
+      (isDup?"<div style='font-size:11px;color:var(--warn);margin-top:2px'>📖 "+fmtFull(prev.rented_at)+" 대여 이력 있음</div>":"")+
+      "</div><div class='sc-badges'>"+(isDup?"<span class='badge badge-warn'>읽은 책</span>":"")+(renting>0?"<span class='badge badge-blue'>"+renting+"권 대여중</span>":"")+"</div></div>";
+  }
+  el.innerHTML=html;
+}
+
+function pickRentStudent(sid) {
+  if (!pendingISBN) return;
+  var prev=null;
+  for(var i=0;i<loans.length;i++) if(loans[i].student_id===sid&&loans[i].isbn===pendingISBN&&loans[i].returned_at&&!loans[i].cancelled){prev=loans[i];break;}
+  if (prev){
+    var s=null,b=null;
+    for(var i=0;i<students.length;i++) if(students[i].id===sid){s=students[i];break;}
+    for(var i=0;i<books.length;i++) if(books[i].isbn===pendingISBN){b=books[i];break;}
+    document.getElementById("dup-info").innerHTML="<b>"+(s?s.name:"")+"</b> 학생이 <b>"+(b?b.title:pendingISBN)+"</b>을<br>"+fmtFull(prev.rented_at)+" ~ "+fmtFull(prev.returned_at)+" 기간에 대여한 기록이 있어요.";
+    pendingSid=sid; openModal("modal-dup");
+  } else { execRent(sid, pendingISBN, parseInt(document.getElementById("rent-days").value)); }
+}
+
+function doDupRent() { closeModal("modal-dup"); if(pendingSid) execRent(pendingSid, pendingISBN, parseInt(document.getElementById("rent-days").value)); }
+
+// ── 학생 먼저 선택 모드 ──
+function renderSelClasses() {
+  var cls=getClasses(), el=document.getElementById("sel-class-list");
+  if (!cls.length){el.innerHTML="<div style='padding:1rem;font-size:12px;color:var(--text3);text-align:center'>등록된 반이 없어요</div>";return;}
+  var html="";
+  for(var i=0;i<cls.length;i++){
+    var c=cls[i],cnt=0;
+    for(var j=0;j<students.length;j++) if(students[j].class_name===c) cnt++;
+    html+="<div class='class-item"+(selClassS===c?" active":"")+"' onclick='pickSelClass(\""+c+"\")'><span>"+c+"</span><span class='class-count'>"+cnt+"명</span></div>";
+  }
+  el.innerHTML=html;
+}
+
+function pickSelClass(c){selClassS=c;renderSelClasses();renderSelStudents(c);}
+
+function renderSelStudents(cls) {
+  var title=document.getElementById("sel-student-title"), el=document.getElementById("sel-student-list");
+  if (!cls){title.textContent="반을 선택하면 학생 목록이 나와요";el.innerHTML="<div style='padding:2rem;font-size:12px;color:var(--text3);text-align:center'>← 왼쪽에서 반을 선택하세요</div>";return;}
+  var arr=[];
+  for(var i=0;i<students.length;i++) if(students[i].class_name===cls) arr.push(students[i]);
+  title.textContent=cls+" · "+arr.length+"명";
+  if (!arr.length){el.innerHTML="<div style='padding:2rem;font-size:12px;color:var(--text3);text-align:center'>이 반에 학생이 없어요</div>";return;}
+  var html="";
+  for(var i=0;i<arr.length;i++){
+    var s=arr[i],renting=0;
+    for(var j=0;j<loans.length;j++) if(loans[j].student_id===s.id&&!loans[j].returned_at&&!loans[j].cancelled) renting++;
+    html+="<div class='student-card' onclick='fixStudent("+s.id+")'>" +
+      "<div class='sc-avatar'>"+s.name[0]+"</div>" +
+      "<div><div class='sc-name'>"+s.name+"</div><div class='sc-sub'>"+(s.grade||"")+(s.phone?" · "+s.phone:"")+"</div></div>" +
+      "<div class='sc-badges'>"+(renting>0?"<span class='badge badge-blue'>"+renting+"권 대여중</span>":"")+"</div></div>";
+  }
+  el.innerHTML=html;
+}
+
+function fixStudent(sid) {
+  fixedStudentId=sid;
+  var s=null;
+  for(var i=0;i<students.length;i++) if(students[i].id===sid){s=students[i];break;}
+  document.getElementById("fixed-student-name").textContent=s.name;
+  document.getElementById("fixed-student-sub").textContent=(s.class_name||"")+" · "+(s.grade||"")+(s.phone?" · "+s.phone:"");
+  document.getElementById("student-fixed-banner").style.display="block";
+  document.getElementById("student-select-panel").style.display="none";
+  document.getElementById("scan-field-s").focus();
+}
+
+function clearFixedStudent() {
+  fixedStudentId=null;
+  document.getElementById("student-fixed-banner").style.display="none";
+  document.getElementById("student-select-panel").style.display="block";
+  selClassS=null; renderSelClasses();
+}
+
+document.getElementById("scan-field-s").addEventListener("keydown", function(e){ if(e.key==="Enter") processScanStudent(); });
+
+function processScanStudent() {
+  if (!fixedStudentId) return;
+  var raw=document.getElementById("scan-field-s").value.trim();
+  var code=raw.replace(/[^0-9A-Za-z\-]/g,"");
+  document.getElementById("scan-field-s").value="";
+  if (!code) return;
+  var bk=null;
+  for(var i=0;i<books.length;i++) if(books[i].isbn===code){bk=books[i];break;}
+  if (!bk){showAlert("scan-alert-s","등록되지 않은 도서예요.","err");return;}
+  var cnt=0;
+  for(var i=0;i<loans.length;i++) if(loans[i].isbn===code&&!loans[i].returned_at&&!loans[i].cancelled) cnt++;
+  if (cnt>=bk.qty){showAlert("scan-alert-s","모든 보유 권수("+bk.qty+"권)가 대여 중이에요.","err");return;}
+  var days=parseInt(document.getElementById("rent-days-s").value);
+  var prev=null;
+  for(var i=0;i<loans.length;i++) if(loans[i].student_id===fixedStudentId&&loans[i].isbn===code&&loans[i].returned_at&&!loans[i].cancelled){prev=loans[i];break;}
+  if (prev){
+    var s=null;
+    for(var i=0;i<students.length;i++) if(students[i].id===fixedStudentId){s=students[i];break;}
+    document.getElementById("dup-info").innerHTML="<b>"+(s?s.name:"")+"</b> 학생이 <b>"+bk.title+"</b>을<br>"+fmtFull(prev.rented_at)+" ~ "+fmtFull(prev.returned_at)+" 기간에 대여한 기록이 있어요.";
+    pendingISBN=code; pendingSid=fixedStudentId;
+    openModal("modal-dup");
+  } else {
+    execRent(fixedStudentId, code, days);
+  }
+}
+
+// ── 공통 대여 실행 ──
+async function execRent(sid, isbn, days) {
+  var due=new Date(); due.setDate(due.getDate()+days);
+  var s=null,b=null;
+  for(var i=0;i<students.length;i++) if(students[i].id===sid){s=students[i];break;}
+  for(var i=0;i<books.length;i++) if(books[i].isbn===isbn){b=books[i];break;}
+  try {
+    var res=await supa("POST","loans",{student_id:sid,isbn:isbn,rented_at:new Date().toISOString(),due_date:due.toISOString(),returned_at:null,cancelled:false});
+    if (Array.isArray(res)&&res[0]) loans.push(res[0]);
+    if (rentMode==="book"){ cancelBookRent(); showAlert("scan-alert","✓ "+s.name+"님께 ["+b.title+"] 대여 완료 (반납예정: "+fmtD(due.toISOString())+")","ok"); document.getElementById("scan-field").focus(); }
+    else { showAlert("scan-alert-s","✓ ["+b.title+"] 대여 완료 (반납예정: "+fmtD(due.toISOString())+")","ok"); document.getElementById("scan-field-s").focus(); }
+    renderScanPage();
+  } catch(e) { showAlert(rentMode==="book"?"scan-alert":"scan-alert-s","저장 중 오류가 발생했어요.","err"); }
+}
+
+// ── 반납 ──
+async function doReturn() {
+  var loan=null;
+  for(var i=0;i<loans.length;i++) if(loans[i].id===window._retLoanId){loan=loans[i];break;}
+  if (!loan) return;
+  try {
+    await supa("PATCH","loans",{returned_at:new Date().toISOString()},"id=eq."+loan.id);
+    loan.returned_at=new Date().toISOString();
+    closeModal("modal-return");
+    var s=null,b=null;
+    for(var i=0;i<students.length;i++) if(students[i].id===loan.student_id){s=students[i];break;}
+    for(var i=0;i<books.length;i++) if(books[i].isbn===loan.isbn){b=books[i];break;}
+    showAlert("scan-alert","✓ ["+(b?b.title:loan.isbn)+"] 반납 완료 ("+(s?s.name:"")+")","ok");
+    renderScanPage();
+  } catch(e){showAlert("scan-alert","저장 중 오류가 발생했어요.","err");}
+}
+
+async function quickReturn(lid) {
+  var loan=null;
+  for(var i=0;i<loans.length;i++) if(loans[i].id===lid){loan=loans[i];break;}
+  if (!loan) return;
+  var s=null,b=null;
+  for(var i=0;i<students.length;i++) if(students[i].id===loan.student_id){s=students[i];break;}
+  for(var i=0;i<books.length;i++) if(books[i].isbn===loan.isbn){b=books[i];break;}
+  if (!confirm("["+(b?b.title:loan.isbn)+"] ("+(s?s.name:"")+") 반납 처리할까요?")) return;
+  try {
+    await supa("PATCH","loans",{returned_at:new Date().toISOString()},"id=eq."+lid);
+    loan.returned_at=new Date().toISOString(); renderScanPage();
+  } catch(e){alert("저장 중 오류가 발생했어요.");}
+}
+
+// ── 대여 취소 ──
+function openCancelModal(lid) {
+  var loan=null;
+  for(var i=0;i<loans.length;i++) if(loans[i].id===lid){loan=loans[i];break;}
+  if (!loan) return;
+  var s=null,b=null;
+  for(var i=0;i<students.length;i++) if(students[i].id===loan.student_id){s=students[i];break;}
+  for(var i=0;i<books.length;i++) if(books[i].isbn===loan.isbn){b=books[i];break;}
+  document.getElementById("cancel-info").innerHTML=
+    "<b>도서:</b> "+(b?b.title:loan.isbn)+"<br><b>학생:</b> "+(s?s.name+" ("+s.class_name+")":"?")+"<br><b>대여일:</b> "+fmtD(loan.rented_at);
+  window._cancelLoanId=lid;
+  openModal("modal-cancel");
+}
+
+async function doCancel() {
+  var loan=null;
+  for(var i=0;i<loans.length;i++) if(loans[i].id===window._cancelLoanId){loan=loans[i];break;}
+  if (!loan) return;
+  try {
+    await supa("PATCH","loans",{cancelled:true,returned_at:new Date().toISOString()},"id=eq."+loan.id);
+    loan.cancelled=true; loan.returned_at=new Date().toISOString();
+    closeModal("modal-cancel");
+    showAlert("scan-alert","대여가 취소됐어요.","warn");
+    renderScanPage();
+  } catch(e){alert("오류가 발생했어요.");}
+}
+
+function renderScanPage(){updateStats();renderOverdue();renderRenting();}
+
+function renderOverdue(){
+  var today=new Date(),arr=[];
+  for(var i=0;i<loans.length;i++) if(!loans[i].returned_at&&!loans[i].cancelled&&new Date(loans[i].due_date)<today) arr.push(loans[i]);
+  var sec=document.getElementById("overdue-wrap");
+  if (!arr.length){sec.style.display="none";return;}
+  sec.style.display="block";
+  var html="";
+  for(var i=0;i<arr.length;i++){
+    var l=arr[i],s=null,b=null;
+    for(var j=0;j<students.length;j++) if(students[j].id===l.student_id){s=students[j];break;}
+    for(var j=0;j<books.length;j++) if(books[j].isbn===l.isbn){b=books[j];break;}
+    var days=Math.floor((today-new Date(l.due_date))/86400000);
+    html+="<div class='table-row overdue-row' style='grid-template-columns:2fr 2fr 1fr 1fr 100px'>" +
+      "<div class='td'>"+(s?s.name+" ("+s.class_name+")":"?")+"</div>" +
+      "<div class='td'>"+(b?b.title:l.isbn)+"</div>" +
+      "<div class='td'>"+fmtD(l.rented_at)+"</div>" +
+      "<div class='td'><span class='badge badge-err'>+"+days+"일</span></div>" +
+      "<div class='td' style='display:flex;gap:4px'><button class='btn btn-sm btn-return' onclick='quickReturn("+l.id+")'>반납</button><button class='btn btn-sm btn-cancel' onclick='openCancelModal("+l.id+")'>취소</button></div></div>";
+  }
+  document.getElementById("overdue-list").innerHTML=html;
+}
+
+function renderRenting(){
+  var today=new Date(),arr=[];
+  for(var i=0;i<loans.length;i++) if(!loans[i].returned_at&&!loans[i].cancelled&&new Date(loans[i].due_date)>=today) arr.push(loans[i]);
+  arr.sort(function(a,b){return new Date(a.due_date)-new Date(b.due_date);});
+  var el=document.getElementById("renting-list");
+  if (!arr.length){el.innerHTML="<div class='empty'><div class='empty-icon'>📚</div><div>현재 대여 중인 도서가 없어요</div></div>";return;}
+  var html="";
+  for(var i=0;i<arr.length;i++){
+    var l=arr[i],s=null,b=null;
+    for(var j=0;j<students.length;j++) if(students[j].id===l.student_id){s=students[j];break;}
+    for(var j=0;j<books.length;j++) if(books[j].isbn===l.isbn){b=books[j];break;}
+    var dl=Math.ceil((new Date(l.due_date)-today)/86400000);
+    html+="<div class='table-row' style='grid-template-columns:2fr 2fr 1fr 1fr 100px'>" +
+      "<div class='td'>"+(s?s.name+" ("+s.class_name+")":"?")+"</div>" +
+      "<div class='td'>"+(b?b.title:l.isbn)+"</div>" +
+      "<div class='td'>"+fmtD(l.rented_at)+"</div>" +
+      "<div class='td'><span class='badge "+(dl<=3?"badge-warn":"badge-gray")+"'>"+fmtD(l.due_date)+"</span></div>" +
+      "<div class='td' style='display:flex;gap:4px'><button class='btn btn-sm btn-return' onclick='quickReturn("+l.id+")'>반납</button><button class='btn btn-sm btn-cancel' onclick='openCancelModal("+l.id+")'>취소</button></div></div>";
+  }
+  el.innerHTML=html;
+}
+
+function updateStats(){
+  var today=new Date(),renting=0,overdue=0;
+  for(var i=0;i<loans.length;i++){
+    if(!loans[i].returned_at&&!loans[i].cancelled){renting++;if(new Date(loans[i].due_date)<today)overdue++;}
+  }
+  document.getElementById("st-students").textContent=students.length;
+  document.getElementById("st-books").textContent=books.length;
+  document.getElementById("st-renting").textContent=renting;
+  document.getElementById("st-overdue").textContent=overdue;
+}
+
+// ── 학생 관리 ──
+function renderClassSel(){
+  var cls=getClasses();
+  var html="<option value=''>기존 반 선택</option>";
+  for(var i=0;i<cls.length;i++) html+="<option value='"+cls[i]+"'>"+cls[i]+"</option>";
+  document.getElementById("s-class").innerHTML=html;
+}
+
+async function addStudent(){
+  var name=document.getElementById("s-name").value.trim();
+  var grade=document.getElementById("s-grade").value;
+  var phone=document.getElementById("s-phone").value.trim();
+  var cn=document.getElementById("s-class-new").value.trim();
+  var cs=document.getElementById("s-class").value;
+  var cls=cn||cs;
+  if (!name){showAlert("student-alert","이름을 입력해주세요.","err");return;}
+  if (!cls){showAlert("student-alert","반을 선택하거나 입력해주세요.","err");return;}
+  try {
+    var res=await supa("POST","students",{name:name,grade:grade,phone:phone,class_name:cls});
+    if (Array.isArray(res)&&res[0]) students.push(res[0]);
+    document.getElementById("s-name").value="";document.getElementById("s-phone").value="";
+    document.getElementById("s-class-new").value="";document.getElementById("s-grade").value="";
+    showAlert("student-alert","✓ "+name+" ("+cls+") 학생이 등록됐어요.","ok");
+    renderClassSel();renderStudents();updateStats();
+  } catch(e){showAlert("student-alert","저장 중 오류가 발생했어요.","err");}
+}
+
+function renderStudents(){
+  var cls=getClasses();
+  var html="<button class='btn btn-sm "+(stuFilter==="all"?"btn-primary":"")+"' onclick='setStuFilter(\"all\")'>전체</button>";
+  for(var i=0;i<cls.length;i++) html+="<button class='btn btn-sm "+(stuFilter===cls[i]?"btn-primary":"")+"' onclick='setStuFilter(\""+cls[i]+"\")'>"+cls[i]+"</button>";
+  document.getElementById("student-tabs").innerHTML=html;
+  var arr=[];
+  for(var i=0;i<students.length;i++) if(stuFilter==="all"||students[i].class_name===stuFilter) arr.push(students[i]);
+  var el=document.getElementById("student-list");
+  if (!arr.length){el.innerHTML="<div class='empty'><div class='empty-icon'>👤</div><div>등록된 학생이 없어요</div></div>";return;}
+  html="";
+  for(var i=0;i<arr.length;i++){
+    var s=arr[i],renting=0,total=0;
+    for(var j=0;j<loans.length;j++) if(loans[j].student_id===s.id){total++;if(!loans[j].returned_at&&!loans[j].cancelled)renting++;}
+    html+="<div class='table-row' style='grid-template-columns:2fr 1fr 1fr 1.5fr 1fr 1fr 100px'>" +
+      "<div class='td' style='font-weight:500'>"+s.name+"</div>" +
+      "<div class='td'><span class='badge badge-accent'>"+(s.class_name||"-")+"</span></div>" +
+      "<div class='td'>"+(s.grade||"-")+"</div>" +
+      "<div class='td' style='font-size:12px'>"+(s.phone||"-")+"</div>" +
+      "<div class='td'><span class='badge "+(renting>0?"badge-blue":"badge-gray")+"'>"+renting+"권</span></div>" +
+      "<div class='td'>"+total+"회</div>" +
+      "<div class='td' style='display:flex;gap:4px'><button class='btn btn-sm' onclick='showDetail("+s.id+")'>상세</button><button class='btn btn-sm btn-danger' onclick='delStudent("+s.id+")'>삭제</button></div></div>";
+  }
+  el.innerHTML=html;
+}
+
+function setStuFilter(f){stuFilter=f;renderStudents();}
+
+async function delStudent(id){
+  var s=null;
+  for(var i=0;i<students.length;i++) if(students[i].id===id){s=students[i];break;}
+  if (!s) return;
+  for(var i=0;i<loans.length;i++) if(loans[i].student_id===id&&!loans[i].returned_at&&!loans[i].cancelled){alert("대여 중인 도서가 있어 삭제할 수 없어요.");return;}
+  if (!confirm(s.name+" 학생을 삭제할까요?")) return;
+  try {
+    await supa("DELETE","students",null,"id=eq."+id);
+    var arr=[];
+    for(var i=0;i<students.length;i++) if(students[i].id!==id) arr.push(students[i]);
+    students=arr; renderStudents();updateStats();
+  } catch(e){alert("삭제 중 오류가 발생했어요.");}
+}
+
+function showDetail(id){detailSid=id;detailMonth=null;renderDetail();openModal("modal-student");}
+
+function renderDetail(){
+  var s=null;
+  for(var i=0;i<students.length;i++) if(students[i].id===detailSid){s=students[i];break;}
+  if (!s) return;
+  var today=new Date();
+  var all=[];
+  for(var i=0;i<loans.length;i++) if(loans[i].student_id===detailSid) all.push(loans[i]);
+  all.sort(function(a,b){return new Date(b.rented_at)-new Date(a.rented_at);});
+  var mset={},months=[];
+  for(var i=0;i<all.length;i++){var m=all[i].rented_at.slice(0,7);if(!mset[m]){mset[m]=true;months.push(m);}}
+  months.sort().reverse();
+  var tabHtml="";
+  if (months.length>0){
+    tabHtml="<div style='display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px;align-items:center'>";
+    tabHtml+="<button class='btn btn-sm "+(detailMonth===null?"btn-primary":"")+"' onclick='setDetailMonth(null)'>전체</button>";
+    for(var i=0;i<months.length;i++){
+      var pts=months[i].split("-"),lbl=parseInt(pts[1])+"월"+(pts[0]!==String(today.getFullYear())?"("+pts[0]+")":"");
+      tabHtml+="<button class='btn btn-sm "+(detailMonth===months[i]?"btn-primary":"")+"' onclick='setDetailMonth(\""+months[i]+"\")'>"+lbl+"</button>";
+    }
+    tabHtml+="</div>";
+  }
+  var filtered=[];
+  for(var i=0;i<all.length;i++) if(!detailMonth||all[i].rented_at.slice(0,7)===detailMonth) filtered.push(all[i]);
+  var rows="";
+  for(var i=0;i<filtered.length;i++){
+    var l=filtered[i],b=null;
+    for(var j=0;j<books.length;j++) if(books[j].isbn===l.isbn){b=books[j];break;}
+    var st;
+    if (l.cancelled) st="<span class='badge badge-purple'>취소</span>";
+    else if (l.returned_at) st="<span class='badge badge-ok'>반납완료</span>";
+    else if (new Date(l.due_date)<today) st="<span class='badge badge-err'>연체</span>";
+    else st="<span class='badge badge-blue'>대여중</span>";
+    rows+="<div style='display:grid;grid-template-columns:2fr 1fr 1fr 80px;border-bottom:1px solid var(--border);padding:8px 4px;font-size:13px;align-items:center'>" +
+      "<div>"+(b?b.title:l.isbn)+"</div><div>"+fmtD(l.rented_at)+"</div>" +
+      "<div>"+(l.returned_at?fmtD(l.returned_at):fmtD(l.due_date))+"</div><div>"+st+"</div></div>";
+  }
+  document.getElementById("student-detail").innerHTML=
+    "<div style='display:flex;align-items:center;gap:12px;margin-bottom:1rem'>" +
+    "<div class='student-avatar'>"+s.name[0]+"</div>" +
+    "<div><div style='font-size:16px;font-weight:600'>"+s.name+"</div>" +
+    "<div style='font-size:13px;color:var(--text2)'><span class='badge badge-accent' style='margin-right:6px'>"+(s.class_name||"")+"</span>"+(s.grade||"")+" "+(s.phone?"· "+s.phone:"")+"</div>" +
+    "<div style='font-size:12px;color:var(--text3);margin-top:2px'>총 "+all.length+"회 대여</div></div></div>"+
+    tabHtml+
+    "<div style='display:grid;grid-template-columns:2fr 1fr 1fr 80px;border-bottom:1px solid var(--border);padding:6px 4px'>" +
+    "<div style='font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase'>도서</div>" +
+    "<div style='font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase'>대여일</div>" +
+    "<div style='font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase'>반납일</div>" +
+    "<div style='font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase'>상태</div></div>"+
+    (rows||"<div style='padding:2rem;text-align:center;color:var(--text3)'>대여 기록이 없어요</div>");
+}
+
+function setDetailMonth(m){detailMonth=m;renderDetail();}
+
+function exportDetailCSV(){
+  var s=null;
+  for(var i=0;i<students.length;i++) if(students[i].id===detailSid){s=students[i];break;}
+  if (!s) return;
+  var today=new Date();
+  var all=[];
+  for(var i=0;i<loans.length;i++) if(loans[i].student_id===detailSid) all.push(loans[i]);
+  var filtered=[];
+  for(var i=0;i<all.length;i++) if(!detailMonth||all[i].rented_at.slice(0,7)===detailMonth) filtered.push(all[i]);
+  if (!filtered.length){alert("내보낼 기록이 없어요.");return;}
+  var monthLabel=detailMonth?detailMonth.replace("-","년 ").replace(/(\d+)$/,function(m){return parseInt(m)+"월";}):"전체";
+  var rows=["\ub3c4\uc11c,ISBN,AR\ub808\ubca8,\ub300\uc5ec\uc77c,\ubc18\ub0a9\uc608\uc815,\ubc18\ub0a9\uc77c,\uc0c1\ud0dc"];
+  for(var i=0;i<filtered.length;i++){
+    var l=filtered[i],b=null;
+    for(var j=0;j<books.length;j++) if(books[j].isbn===l.isbn){b=books[j];break;}
+    var st=l.cancelled?"\ucde8\uc18c":l.returned_at?"\ubc18\ub0a9\uc644\ub8cc":new Date(l.due_date)<today?"\uc5f0\uccb4":"\ub300\uc5ec\uc911";
+    var row=[b?b.title:"",l.isbn,b?b.ar:"",fmtD(l.rented_at),fmtD(l.due_date),l.returned_at?fmtD(l.returned_at):"-",st];
+    rows.push(row.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(","));
+  }
+  var csv="\uFEFF"+rows.join("\n");
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=s.name+"_\ub300\uc5ec\uae30\ub85d_"+monthLabel+".csv";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+// ── 도서 관리 ──
+document.getElementById("book-isbn-field").addEventListener("keydown",function(e){if(e.key==="Enter")lookupISBN();});
+
+function setBookMode(n){
+  bookMode=n;
+  document.getElementById("book-mode-0").style.display=n===0?"":"none";
+  document.getElementById("book-mode-1").style.display=n===1?"":"none";
+  document.getElementById("mode-isbn-btn").className="btn btn-sm"+(n===0?" btn-primary":"");
+  document.getElementById("mode-manual-btn").className="btn btn-sm"+(n===1?" btn-primary":"");
+}
+
+async function lookupISBN(){
+  var raw=document.getElementById("book-isbn-field").value.trim().replace(/[^0-9X]/gi,"");
+  if (!raw) return;
+  document.getElementById("b-isbn").value=raw;
+  document.getElementById("isbn-status").innerHTML="<span class='dot'></span> 조회 중...";
+  var title="",source="";
+  try{var r=await fetch("https://www.googleapis.com/books/v1/volumes?q=isbn:"+raw);var d=await r.json();if(d.totalItems>0){title=d.items[0].volumeInfo.title||"";source="Google Books";}}catch(e){}
+  if (!title){try{var r2=await fetch("https://openlibrary.org/api/books?bibkeys=ISBN:"+raw+"&format=json&jscmd=data");var d2=await r2.json();if(d2["ISBN:"+raw]){title=d2["ISBN:"+raw].title||"";source="Open Library";}}catch(e){}}
+  if (title){document.getElementById("b-title").value=title;document.getElementById("isbn-status").innerHTML="<span class='dot'></span> ✓ 조회 완료 ("+source+")";}
+  else document.getElementById("isbn-status").innerHTML="<span class='dot' style='background:var(--err)'></span> 정보를 찾을 수 없어요 — 직접 입력하세요";
+  document.getElementById("book-isbn-field").value="";
+}
+
+async function addBook(){
+  var title,isbn,ar,qty;
+  if (bookMode===1){title=document.getElementById("bm-title").value.trim();isbn=document.getElementById("bm-code").value.trim();ar=document.getElementById("bm-ar").value.trim();qty=parseInt(document.getElementById("bm-qty").value)||1;if(!title){showAlert("book-alert","제목을 입력해주세요.","err");return;}if(!isbn){showAlert("book-alert","임의 코드를 입력해주세요.","err");return;}}
+  else{title=document.getElementById("b-title").value.trim();isbn=document.getElementById("b-isbn").value.trim();ar=document.getElementById("b-ar").value.trim();qty=parseInt(document.getElementById("b-qty").value)||1;if(!title){showAlert("book-alert","제목을 입력해주세요.","err");return;}if(!isbn){showAlert("book-alert","ISBN을 입력해주세요.","err");return;}}
+  try{
+    var res=await supa("POST","books",{title:title,isbn:isbn,ar:ar,qty:qty,manual:bookMode===1});
+    if(Array.isArray(res)&&res[0]) books.push(res[0]);
+    if(bookMode===1){document.getElementById("bm-title").value="";document.getElementById("bm-code").value="";document.getElementById("bm-ar").value="";document.getElementById("bm-qty").value="1";}
+    else{document.getElementById("b-title").value="";document.getElementById("b-isbn").value="";document.getElementById("b-ar").value="";document.getElementById("b-qty").value="1";document.getElementById("book-isbn-field").value="";document.getElementById("isbn-status").innerHTML="";}
+    showAlert("book-alert","✓ ["+title+"] 등록 완료","ok");renderBooks();updateStats();
+  }catch(e){showAlert("book-alert","저장 중 오류가 발생했어요. (중복 ISBN일 수 있어요)","err");}
+}
+
+function renderBooks(){
+  var el=document.getElementById("book-list");
+  if (!books.length){el.innerHTML="<div class='empty'><div class='empty-icon'>📖</div><div>등록된 도서가 없어요</div></div>";document.getElementById("book-total-count").textContent="0";document.getElementById("book-page-info").textContent="";document.getElementById("book-pagination").innerHTML="";return;}
+  var totalPages=Math.ceil(books.length/bookPageSize);
+  if (bookPage>=totalPages) bookPage=totalPages-1;
+  var start=bookPage*bookPageSize,end=Math.min(start+bookPageSize,books.length);
+  var pageBooks=books.slice(start,end);
+  document.getElementById("book-total-count").textContent=books.length;
+  document.getElementById("book-page-info").textContent=(start+1)+"-"+end+"권 표시 중";
+  var html="";
+  for(var i=0;i<pageBooks.length;i++){
+    var b=pageBooks[i],renting=0;
+    for(var j=0;j<loans.length;j++) if(loans[j].isbn===b.isbn&&!loans[j].returned_at&&!loans[j].cancelled) renting++;
+    var chkd=selectedBooks[b.isbn]?"checked":"";
+    html+="<div class='table-row' style='grid-template-columns:36px 2.5fr 1.2fr 80px 80px 80px 60px'>" +
+      "<div class='td' style='display:flex;align-items:center;justify-content:center'><input type='checkbox' "+chkd+" onchange='toggleBookCheck(\""+b.isbn+"\",this.checked)' style='cursor:pointer;width:15px;height:15px'></div>" +
+      "<div class='td' style='font-weight:500'>"+b.title+"</div>" +
+      "<div class='td' style='font-size:12px;color:var(--text3)'>"+b.isbn+(b.manual?" <span class='badge badge-warn'>직접입력</span>":"")+"</div>" +
+      "<div class='td'>"+(b.ar||"-")+"</div><div class='td'>"+b.qty+"권</div>" +
+      "<div class='td'><span class='badge "+(renting>0?"badge-blue":"badge-gray")+"'>"+renting+"권</span></div>" +
+      "<div class='td'><button class='btn btn-sm btn-danger' onclick='delBook(\""+b.isbn+"\")'>삭제</button></div></div>";
+  }
+  el.innerHTML=html;
+  var pg=document.getElementById("book-pagination");
+  if (totalPages<=1){pg.innerHTML="";}else{
+    var phtml="<button class='btn btn-sm' onclick='goBookPage("+(bookPage-1)+")' "+(bookPage===0?"disabled":"")+">◀ 이전</button>";
+    var sp=Math.max(0,bookPage-2),ep=Math.min(totalPages-1,bookPage+2);
+    for(var p=sp;p<=ep;p++) phtml+="<button class='btn btn-sm "+(p===bookPage?"btn-primary":"")+"' onclick='goBookPage("+p+")'>"+(p+1)+"</button>";
+    phtml+="<button class='btn btn-sm' onclick='goBookPage("+(bookPage+1)+")' "+(bookPage===totalPages-1?"disabled":"")+">다음 ▶</button>";
+    phtml+="<span style='font-size:12px;color:var(--text3);margin-left:4px'>"+(bookPage+1)+"/"+totalPages+"페이지</span>";
+    pg.innerHTML=phtml;
+  }
+  updateSelectedInfo();
+  var allChk=pageBooks.every(function(b){return selectedBooks[b.isbn];});
+  var ca=document.getElementById("book-check-all");
+  if (ca) ca.checked=allChk&&pageBooks.length>0;
+}
+
+function goBookPage(p){var tp=Math.ceil(books.length/bookPageSize);if(p<0||p>=tp)return;bookPage=p;renderBooks();}
+function toggleBookCheck(isbn,checked){if(checked)selectedBooks[isbn]=true;else delete selectedBooks[isbn];updateSelectedInfo();var start=bookPage*bookPageSize,end=Math.min(start+bookPageSize,books.length),pb=books.slice(start,end);var allChk=pb.every(function(b){return selectedBooks[b.isbn];});var ca=document.getElementById("book-check-all");if(ca)ca.checked=allChk;}
+function toggleAllBooks(checked){var start=bookPage*bookPageSize,end=Math.min(start+bookPageSize,books.length);for(var i=start;i<end;i++){if(checked)selectedBooks[books[i].isbn]=true;else delete selectedBooks[books[i].isbn];}renderBooks();}
+function updateSelectedInfo(){var cnt=Object.keys(selectedBooks).length;var info=document.getElementById("book-selected-info");var btn=document.getElementById("book-bulk-del-btn");if(cnt>0){info.textContent=cnt+"권 선택됨";btn.style.display="";}else{info.textContent="";btn.style.display="none";}}
+
+async function bulkDelBooks(){
+  var selected=Object.keys(selectedBooks);if(!selected.length)return;
+  var renting=selected.filter(function(isbn){return loans.some(function(l){return l.isbn===isbn&&!l.returned_at&&!l.cancelled;});});
+  if(renting.length>0){alert("대여 중인 도서 "+renting.length+"권이 포함되어 있어요. 반납 후 삭제해주세요.");return;}
+  if(!confirm(selected.length+"권을 삭제할까요?"))return;
+  var failed=0;
+  for(var i=0;i<selected.length;i++){try{await supa("DELETE","books",null,"isbn=eq."+selected[i]);}catch(e){failed++;}}
+  books=books.filter(function(b){return!selectedBooks[b.isbn];});selectedBooks={};renderBooks();updateStats();
+  if(failed>0)alert(failed+"권 삭제 실패.");
+}
+
+async function delBook(isbn){
+  var b=null;
+  for(var i=0;i<books.length;i++) if(books[i].isbn===isbn){b=books[i];break;}
+  if(!b)return;
+  for(var i=0;i<loans.length;i++) if(loans[i].isbn===isbn&&!loans[i].returned_at&&!loans[i].cancelled){alert("대여 중인 도서는 삭제할 수 없어요.");return;}
+  if(!confirm("["+b.title+"]을 삭제할까요?"))return;
+  try{await supa("DELETE","books",null,"isbn=eq."+isbn);var arr=[];for(var i=0;i<books.length;i++) if(books[i].isbn!==isbn)arr.push(books[i]);books=arr;renderBooks();updateStats();}
+  catch(e){alert("삭제 중 오류가 발생했어요.");}
+}
+
+// ── CSV 업로드 ──
+document.getElementById("bulk-input").addEventListener("change",function(e){var file=e.target.files[0];if(!file)return;var reader=new FileReader();reader.onload=function(ev){parseBulkCSV(ev.target.result);};reader.readAsText(file,"UTF-8");e.target.value="";});
+
+async function parseBulkCSV(text){
+  var alertEl=document.getElementById("bulk-alert");
+  if(text.charCodeAt(0)===0xFEFF)text=text.slice(1);
+  var lines=text.split("\n"),toAdd=[];
+  for(var i=1;i<lines.length;i++){
+    var line=lines[i].replace(/\r/g,"").trim();if(!line)continue;
+    var cols=parseCSVLine(line);
+    var title=(cols[0]||"").trim(),isbn=(cols[1]||"").trim(),qty=parseInt(cols[2])||1,ar=(cols[3]||"").trim();
+    if(!title||!isbn)continue;
+    var dup=false;for(var j=0;j<books.length;j++) if(books[j].isbn===isbn){dup=true;break;}
+    if(!dup)toAdd.push({title:title,isbn:isbn,ar:ar,qty:qty,manual:false});
+  }
+  if(!toAdd.length){alertEl.className="alert alert-warn show";alertEl.textContent="등록할 새 도서가 없어요.";setTimeout(function(){alertEl.className="alert";alertEl.textContent="";},5000);return;}
+  alertEl.className="alert alert-ok show";alertEl.textContent="업로드 중... (0/"+toAdd.length+"권)";
+  var added=0,failed=0;
+  for(var i=0;i<toAdd.length;i++){try{var res=await supa("POST","books",toAdd[i]);if(Array.isArray(res)&&res[0])books.push(res[0]);added++;alertEl.textContent="업로드 중... ("+added+"/"+toAdd.length+"권)";}catch(e){failed++;}}
+  renderBooks();updateStats();
+  var msg=added+"권 등록 완료!";if(failed>0)msg+=" "+failed+"권 실패.";
+  alertEl.className="alert "+(failed>0?"alert-warn":"alert-ok")+" show";alertEl.textContent=msg;
+  setTimeout(function(){alertEl.className="alert";alertEl.textContent="";},5000);
+}
+
+function parseCSVLine(line){
+  var cols=[],cur="",inQ=false;
+  for(var i=0;i<line.length;i++){var ch=line[i];if(ch==='"'){if(inQ&&line[i+1]==='"'){cur+='"';i++;}else inQ=!inQ;}else if(ch===","&&!inQ){cols.push(cur);cur="";}else cur+=ch;}
+  cols.push(cur);return cols;
+}
+
+function dlTemplate(){
+  var csv="\uFEFF\uC81C\uBAA9,ISBN/\ucf54\ub4dc,\ubcf4\uc720\uad8c\uc218,AR\ub808\ubca8\nCharlotte Web,9780061124952,2,4.4\nThe Giver,9780544336261,1,5.7\n";
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");a.href=url;a.download="\ud574\ub2f4_\ub3c4\uc11c\ub4f1\ub85d\uc591\uc2dd.csv";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+// ── 전체 기록 ──
+function renderHistory(){
+  var q=document.getElementById("h-search").value.toLowerCase();
+  var f=document.getElementById("h-filter").value;
+  var today=new Date();
+  var all=loans.slice().sort(function(a,b){return new Date(b.rented_at)-new Date(a.rented_at);});
+  var html="",count=0;
+  for(var i=0;i<all.length;i++){
+    var l=all[i],s=null,b=null;
+    for(var j=0;j<students.length;j++) if(students[j].id===l.student_id){s=students[j];break;}
+    for(var j=0;j<books.length;j++) if(books[j].isbn===l.isbn){b=books[j];break;}
+    if(q&&!(s&&s.name.toLowerCase().indexOf(q)>=0)&&!(b&&b.title.toLowerCase().indexOf(q)>=0)&&l.isbn.indexOf(q)<0)continue;
+    var od=!l.returned_at&&!l.cancelled&&new Date(l.due_date)<today;
+    if(f==="renting"&&(l.returned_at||l.cancelled||new Date(l.due_date)<today))continue;
+    if(f==="returned"&&(!l.returned_at||l.cancelled))continue;
+    if(f==="overdue"&&(l.returned_at||l.cancelled||new Date(l.due_date)>=today))continue;
+    if(f==="cancelled"&&!l.cancelled)continue;
+    var st;
+    if(l.cancelled) st="<span class='badge badge-purple'>취소</span>";
+    else if(l.returned_at) st="<span class='badge badge-ok'>반납</span>";
+    else if(od) st="<span class='badge badge-err'>연체</span>";
+    else st="<span class='badge badge-blue'>대여중</span>";
+    html+="<div class='table-row' style='grid-template-columns:1.5fr 2.5fr 1fr 1fr 1fr 90px'>" +
+      "<div class='td'>"+(s?s.name+" ("+s.class_name+")":"?")+"</div>" +
+      "<div class='td'>"+(b?b.title:l.isbn)+"</div>" +
+      "<div class='td'>"+fmtD(l.rented_at)+"</div><div class='td'>"+fmtD(l.due_date)+"</div>" +
+      "<div class='td'>"+(l.returned_at?fmtD(l.returned_at):"-")+"</div>" +
+      "<div class='td'>"+st+"</div></div>";
+    count++;
+  }
+  var el=document.getElementById("history-list");
+  el.innerHTML=count?html:"<div class='empty'><div class='empty-icon'>📋</div><div>기록이 없어요</div></div>";
+}
+
+function exportCSV(){
+  var today=new Date();
+  var rows=["\ud559\uc0dd,\uBC18,\ud559\ub144,\ub3c4\uc11c,ISBN,\ub300\uc5ec\uc77c,\ubc18\ub0a9\uc608\uc815,\ubc18\ub0a9\uc77c,\uc0c1\ud0dc"];
+  for(var i=0;i<loans.length;i++){
+    var l=loans[i],s=null,b=null;
+    for(var j=0;j<students.length;j++) if(students[j].id===l.student_id){s=students[j];break;}
+    for(var j=0;j<books.length;j++) if(books[j].isbn===l.isbn){b=books[j];break;}
+    var st=l.cancelled?"\ucde8\uc18c":l.returned_at?"\ubc18\ub0a9\uc644\ub8cc":(!l.returned_at&&new Date(l.due_date)<today)?"\uc5f0\uccb4":"\ub300\uc5ec\uc911";
+    var row=[s?s.name:"",s?s.class_name:"",s?s.grade:"",b?b.title:"",l.isbn,fmtD(l.rented_at),fmtD(l.due_date),l.returned_at?fmtD(l.returned_at):"",st];
+    rows.push(row.map(function(c){return'"'+String(c).replace(/"/g,'""')+'"';}).join(","));
+  }
+  var csv="\uFEFF"+rows.join("\n");
+  var blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");a.href=url;a.download="\ud574\ub2f4_\ub300\uc5ec\uae30\ub85d_"+today.toISOString().slice(0,10)+".csv";
+  document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
+}
+
+loadAll();
+</script>
+</body>
+</html>
