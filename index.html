@@ -243,6 +243,16 @@ main{max-width:980px;margin:0 auto;padding:1.5rem}
 <!-- 학생 관리 -->
 <div class="page" id="page-1">
   <div class="card">
+    <div class="card-title">반 관리</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <input type="text" id="c-name" placeholder="새 반 이름 (예: G3)" style="width:200px">
+      <button class="btn btn-primary" onclick="addClass()">반 추가</button>
+      <div id="class-alert" class="alert" style="margin:0;flex:1"></div>
+    </div>
+    <div id="class-manage-list" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px"></div>
+    <div class="tip"><span class="dot"></span>학생이 있는 반은 삭제할 수 없어요. 학생들을 다른 반으로 옮긴 뒤 삭제하세요</div>
+  </div>
+  <div class="card">
     <div class="card-title">학생 등록</div>
     <div class="form-grid">
       <div class="form-group"><label>이름</label><input type="text" id="s-name" placeholder="홍길동"></div>
@@ -497,6 +507,8 @@ async function loadAll() {
     students = await fetchAll("students");
     books    = await fetchAll("books");
     loans    = await fetchAll("loans");
+    try { var cr = await fetchAll("classes"); classList = []; for (var ci = 0; ci < cr.length; ci++) classList.push(cr[ci].name); classesTableOk = true; }
+    catch(ce) { classesTableOk = false; }
     setSyncBadge(true);
     updateStats();
     renderScanPage();
@@ -517,13 +529,18 @@ function showPage(n) {
   document.getElementById("page-" + n).classList.add("active");
   tabs[n].classList.add("active");
   if (n === 0) renderScanPage();
-  if (n === 1) { renderClassSel(); renderStudents(); }
+  if (n === 1) { renderClassManage(); renderClassSel(); renderStudents(); }
   if (n === 2) renderBooks();
   if (n === 3) renderHistory();
 }
 
+var classList = [], classesTableOk = false;
 function getClasses() {
   var seen = {}, arr = [];
+  for (var k = 0; k < classList.length; k++) {
+    var c0 = classList[k];
+    if (c0 && !seen[c0]) { seen[c0] = true; arr.push(c0); }
+  }
   for (var i = 0; i < students.length; i++) {
     var cn = students[i].class_name;
     if (cn && !seen[cn]) { seen[cn] = true; arr.push(cn); }
@@ -873,6 +890,60 @@ function updateStats(){
 }
 
 // ── 학생 관리 ──
+// ── 반 관리 ──
+function classCount(c){var n=0;for(var i=0;i<students.length;i++) if(students[i].class_name===c) n++;return n;}
+
+function renderClassManage(){
+  var el=document.getElementById("class-manage-list");
+  if (!el) return;
+  var cls=getClasses();
+  if (!cls.length){el.innerHTML="<span style='font-size:12px;color:var(--text3)'>등록된 반이 없어요</span>";return;}
+  var html="";
+  for(var i=0;i<cls.length;i++){
+    var c=cls[i],n=classCount(c);
+    html+="<span class='badge badge-accent' style='font-size:13px;padding:5px 6px 5px 12px;gap:6px'>"+c+
+      " <span style='opacity:.7;font-size:11px'>"+n+"명</span>"+
+      "<button class='btn btn-sm btn-danger' style='padding:0 7px;height:22px;line-height:20px' title='반 삭제' onclick='delClass(\""+c+"\")'>✕</button></span>";
+  }
+  el.innerHTML=html;
+}
+
+async function ensureClass(name){
+  if (!classesTableOk||!name||classList.indexOf(name)>=0) return;
+  try { var r=await supa("POST","classes",{name:name}); classList.push(name); } catch(e){}
+}
+
+async function addClass(){
+  var inp=document.getElementById("c-name");
+  var name=inp.value.trim();
+  if (!name){showAlert("class-alert","반 이름을 입력해주세요.","err");return;}
+  if (/['"<>\\]/.test(name)){showAlert("class-alert","반 이름에 따옴표나 꺾쇠(<, >)는 쓸 수 없어요.","err");return;}
+  if (!classesTableOk){showAlert("class-alert","반 목록 표가 아직 없어요. Supabase에서 SQL을 먼저 실행해 주세요.","err");return;}
+  if (getClasses().indexOf(name)>=0){showAlert("class-alert","이미 있는 반이에요.","err");return;}
+  try {
+    await supa("POST","classes",{name:name});
+    classList.push(name);
+    inp.value="";
+    showAlert("class-alert","✓ "+name+" 반이 추가됐어요.","ok");
+    renderClassManage();renderClassSel();renderStudents();
+  } catch(e){showAlert("class-alert","저장하지 못했어요. 다시 시도해 주세요.","err");}
+}
+
+async function delClass(name){
+  var n=classCount(name);
+  if (n>0){alert(name+" 반에 학생이 "+n+"명 있어요.\n학생들을 다른 반으로 옮긴 뒤 삭제해 주세요.");return;}
+  if (!confirm(name+" 반을 삭제할까요?")) return;
+  try {
+    if (classesTableOk) await supa("DELETE","classes",null,"name=eq."+encodeURIComponent(name));
+    var arr=[];
+    for(var i=0;i<classList.length;i++) if(classList[i]!==name) arr.push(classList[i]);
+    classList=arr;
+    if (stuFilter===name) stuFilter="all";
+    showAlert("class-alert","✓ "+name+" 반을 삭제했어요.","ok");
+    renderClassManage();renderClassSel();renderStudents();
+  } catch(e){showAlert("class-alert","삭제하지 못했어요. 다시 시도해 주세요.","err");}
+}
+
 function renderClassSel(){
   var cls=getClasses();
   var html="<option value=''>기존 반 선택</option>";
@@ -892,6 +963,7 @@ async function addStudent(){
   try {
     var res=await supa("POST","students",{name:name,grade:grade,phone:phone,class_name:cls});
     if (Array.isArray(res)&&res[0]) students.push(res[0]);
+    await ensureClass(cls); renderClassManage();
     document.getElementById("s-name").value="";document.getElementById("s-phone").value="";
     document.getElementById("s-class-new").value="";document.getElementById("s-grade").value="";
     showAlert("student-alert","✓ "+name+" ("+cls+") 학생이 등록됐어요.","ok");
@@ -936,7 +1008,7 @@ async function delStudent(id){
     await supa("DELETE","students",null,"id=eq."+id);
     var arr=[];
     for(var i=0;i<students.length;i++) if(students[i].id!==id) arr.push(students[i]);
-    students=arr; renderStudents();updateStats();
+    students=arr; renderClassManage();renderStudents();updateStats();
   } catch(e){alert("삭제 중 오류가 발생했어요.");}
 }
 
@@ -975,8 +1047,9 @@ async function saveEditStudent(){
     if (!Array.isArray(res)||!res[0]) throw new Error("no row");
     for(var i=0;i<students.length;i++) if(students[i].id===editSid){students[i]=res[0];break;}
     if (stuFilter!=="all"&&getClasses().indexOf(stuFilter)<0) stuFilter="all";
+    await ensureClass(cls);
     closeModal("modal-edit-student");
-    renderClassSel();renderStudents();updateStats();
+    renderClassManage();renderClassSel();renderStudents();updateStats();
     if (typeof renderScanPage==="function") renderScanPage();
     showAlert("student-alert","✓ "+name+" 학생 정보가 수정됐어요. ("+cls+")","ok");
   } catch(e){
