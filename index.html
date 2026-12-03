@@ -273,7 +273,7 @@ main{max-width:980px;margin:0 auto;padding:1.5rem}
   </div>
   <div id="student-tabs" style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px"></div>
   <div class="table-wrap">
-    <div class="table-head" style="grid-template-columns:2fr 1fr 1fr 1.5fr 1fr 1fr 100px">
+    <div class="table-head" style="grid-template-columns:2fr 1fr 1fr 1.5fr 1fr 1fr 150px">
       <div class="th">이름</div><div class="th">반</div><div class="th">학년</div><div class="th">연락처</div><div class="th">대여중</div><div class="th">누적</div><div class="th"></div>
     </div>
     <div id="student-list"></div>
@@ -400,6 +400,38 @@ main{max-width:980px;margin:0 auto;padding:1.5rem}
     <div class="modal-actions">
       <button class="btn" onclick="closeModal('modal-dup')">취소</button>
       <button class="btn btn-primary" onclick="doDupRent()">그래도 대여</button>
+    </div>
+  </div>
+</div>
+
+<!-- 학생 수정 모달 -->
+<div class="modal-bg" id="modal-edit-student">
+  <div class="modal">
+    <div class="modal-title">학생 정보 수정</div>
+    <div class="form-grid">
+      <div class="form-group"><label>이름</label><input type="text" id="e-name"></div>
+      <div class="form-group"><label>학년</label>
+        <select id="e-grade">
+          <option value="">선택</option>
+          <option>초1</option><option>초2</option><option>초3</option>
+          <option>초4</option><option>초5</option><option>초6</option>
+          <option>중1</option><option>중2</option><option>중3</option>
+        </select>
+      </div>
+      <div class="form-group"><label>연락처</label><input type="text" id="e-phone" placeholder="010-0000-0000"></div>
+      <div class="form-group" style="grid-column:1/3">
+        <label>반</label>
+        <div style="display:flex;gap:6px">
+          <select id="e-class" style="flex:1;height:38px;border:1px solid var(--border2);border-radius:var(--radius);padding:0 10px;font-size:13px;font-family:Noto Sans KR,sans-serif;outline:none;background:var(--bg)"></select>
+          <input type="text" id="e-class-new" placeholder="새 반 이름 입력 (예: G3)" style="flex:1">
+        </div>
+      </div>
+    </div>
+    <div class="tip" style="margin-bottom:8px"><span class="dot"></span>반을 바꿔도 지금까지의 대여 기록은 그대로 남아요</div>
+    <div id="edit-student-alert" class="alert" style="margin:0"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('modal-edit-student')">취소</button>
+      <button class="btn btn-primary" id="e-save-btn" onclick="saveEditStudent()">저장</button>
     </div>
   </div>
 </div>
@@ -880,14 +912,14 @@ function renderStudents(){
   for(var i=0;i<arr.length;i++){
     var s=arr[i],renting=0,total=0;
     for(var j=0;j<loans.length;j++) if(loans[j].student_id===s.id){total++;if(!loans[j].returned_at&&!loans[j].cancelled)renting++;}
-    html+="<div class='table-row' style='grid-template-columns:2fr 1fr 1fr 1.5fr 1fr 1fr 100px'>" +
+    html+="<div class='table-row' style='grid-template-columns:2fr 1fr 1fr 1.5fr 1fr 1fr 150px'>" +
       "<div class='td' style='font-weight:500'>"+s.name+"</div>" +
       "<div class='td'><span class='badge badge-accent'>"+(s.class_name||"-")+"</span></div>" +
       "<div class='td'>"+(s.grade||"-")+"</div>" +
       "<div class='td' style='font-size:12px'>"+(s.phone||"-")+"</div>" +
       "<div class='td'><span class='badge "+(renting>0?"badge-blue":"badge-gray")+"'>"+renting+"권</span></div>" +
       "<div class='td'>"+total+"회</div>" +
-      "<div class='td' style='display:flex;gap:4px'><button class='btn btn-sm' onclick='showDetail("+s.id+")'>상세</button><button class='btn btn-sm btn-danger' onclick='delStudent("+s.id+")'>삭제</button></div></div>";
+      "<div class='td' style='display:flex;gap:4px'><button class='btn btn-sm' onclick='showDetail("+s.id+")'>상세</button><button class='btn btn-sm' onclick='openEditStudent("+s.id+")'>수정</button><button class='btn btn-sm btn-danger' onclick='delStudent("+s.id+")'>삭제</button></div></div>";
   }
   el.innerHTML=html;
 }
@@ -906,6 +938,51 @@ async function delStudent(id){
     for(var i=0;i<students.length;i++) if(students[i].id!==id) arr.push(students[i]);
     students=arr; renderStudents();updateStats();
   } catch(e){alert("삭제 중 오류가 발생했어요.");}
+}
+
+var editSid = null;
+function openEditStudent(id){
+  var s=null;
+  for(var i=0;i<students.length;i++) if(students[i].id===id){s=students[i];break;}
+  if (!s) return;
+  editSid=id;
+  document.getElementById("e-name").value=s.name||"";
+  document.getElementById("e-grade").value=s.grade||"";
+  document.getElementById("e-phone").value=s.phone||"";
+  var cls=getClasses();
+  var html="";
+  for(var i=0;i<cls.length;i++) html+="<option value='"+cls[i]+"'"+(cls[i]===s.class_name?" selected":"")+">"+cls[i]+"</option>";
+  document.getElementById("e-class").innerHTML=html;
+  document.getElementById("e-class-new").value="";
+  var eb=document.getElementById("edit-student-alert"); eb.className="alert"; eb.textContent="";
+  openModal("modal-edit-student");
+}
+
+async function saveEditStudent(){
+  if (editSid===null) return;
+  var name=document.getElementById("e-name").value.trim();
+  var grade=document.getElementById("e-grade").value;
+  var phone=document.getElementById("e-phone").value.trim();
+  var cn=document.getElementById("e-class-new").value.trim();
+  var cs=document.getElementById("e-class").value;
+  var cls=cn||cs;
+  if (!name){showAlert("edit-student-alert","이름을 입력해주세요.","err");return;}
+  if (!cls){showAlert("edit-student-alert","반을 선택하거나 입력해주세요.","err");return;}
+  var btn=document.getElementById("e-save-btn");
+  btn.disabled=true;
+  try {
+    var res=await supa("PATCH","students",{name:name,grade:grade,phone:phone,class_name:cls},"id=eq."+editSid);
+    if (!Array.isArray(res)||!res[0]) throw new Error("no row");
+    for(var i=0;i<students.length;i++) if(students[i].id===editSid){students[i]=res[0];break;}
+    if (stuFilter!=="all"&&getClasses().indexOf(stuFilter)<0) stuFilter="all";
+    closeModal("modal-edit-student");
+    renderClassSel();renderStudents();updateStats();
+    if (typeof renderScanPage==="function") renderScanPage();
+    showAlert("student-alert","✓ "+name+" 학생 정보가 수정됐어요. ("+cls+")","ok");
+  } catch(e){
+    
+    showAlert("edit-student-alert","저장하지 못했어요. 다시 시도해 주세요.","err");
+  } finally { btn.disabled=false; }
 }
 
 function showDetail(id){detailSid=id;detailMonth=null;renderDetail();openModal("modal-student");}
