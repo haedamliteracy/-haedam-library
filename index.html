@@ -567,7 +567,12 @@ function focusScan() {
     var el = null;
     if (rentMode === "student") { if (fixedStudentId) el = document.getElementById("scan-field-s"); }
     else el = document.getElementById("scan-field");
-    if (el && el.offsetParent !== null) el.focus();
+    if (el && el.offsetParent !== null) {
+      // 스캔 칸이 화면 밖이나 위쪽 메뉴 밑에 가려져 있으면 보이는 곳으로 올려 주기
+      var r = el.getBoundingClientRect();
+      if (r.top < 90 || r.bottom > window.innerHeight - 20) el.scrollIntoView({ block: "center" });
+      el.focus({ preventScroll: true });
+    }
   }, 30);
 }
 
@@ -806,6 +811,7 @@ async function execRent(sid, isbn, days) {
     if (rentMode==="book"){ cancelBookRent(); showAlert("scan-alert","✓ "+s.name+"님께 ["+b.title+"] 대여 완료 (반납예정: "+fmtD(due.toISOString())+")","ok"); document.getElementById("scan-field").focus(); }
     else { showAlert("scan-alert-s","✓ ["+b.title+"] 대여 완료 (반납예정: "+fmtD(due.toISOString())+")","ok"); document.getElementById("scan-field-s").focus(); }
     renderScanPage();
+    focusScan();
   } catch(e) { showAlert(rentMode==="book"?"scan-alert":"scan-alert-s","저장 중 오류가 발생했어요.","err"); }
   focusScan();
 }
