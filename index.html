@@ -528,7 +528,7 @@ function showPage(n) {
   for (var i = 0; i < tabs.length;  i++) tabs[i].classList.remove("active");
   document.getElementById("page-" + n).classList.add("active");
   tabs[n].classList.add("active");
-  if (n === 0) renderScanPage();
+  if (n === 0) { renderScanPage(); focusScan(); }
   if (n === 1) { renderClassManage(); renderClassSel(); renderStudents(); }
   if (n === 2) renderBooks();
   if (n === 3) renderHistory();
@@ -558,13 +558,46 @@ function showAlert(id, msg, type) {
   setTimeout(function() { el.className = "alert"; el.textContent = ""; }, 4000);
 }
 
-function openModal(id)  { document.getElementById(id).classList.add("open"); }
-function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+// ── 커서를 도서 스캔 칸으로 되돌리기 ──
+function focusScan() {
+  setTimeout(function() {
+    if (document.querySelector(".modal-bg.open")) return;
+    var pg = document.getElementById("page-0");
+    if (!pg || !pg.classList.contains("active")) return;
+    var el = null;
+    if (rentMode === "student") { if (fixedStudentId) el = document.getElementById("scan-field-s"); }
+    else el = document.getElementById("scan-field");
+    if (el && el.offsetParent !== null) el.focus();
+  }, 30);
+}
+
+var retOpenedAt = 0, returning = false;
+function openModal(id)  {
+  document.getElementById(id).classList.add("open");
+  if (id === "modal-return") {
+    retOpenedAt = Date.now();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+}
+function closeModal(id) { document.getElementById(id).classList.remove("open"); focusScan(); }
 
 var modals = document.querySelectorAll(".modal-bg");
 for (var mi = 0; mi < modals.length; mi++) {
-  (function(m) { m.addEventListener("click", function(e) { if (e.target===m) m.classList.remove("open"); }); })(modals[mi]);
+  (function(m) { m.addEventListener("click", function(e) { if (e.target===m) closeModal(m.id); }); })(modals[mi]);
 }
+
+// 반납 창이 열려 있을 때: Enter = 반납 확인, Esc = 취소
+document.addEventListener("keydown", function(e) {
+  var rm = document.getElementById("modal-return");
+  if (!rm || !rm.classList.contains("open")) return;
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (Date.now() - retOpenedAt < 400) return;   // 스캐너가 보낸 Enter로 바로 확인되는 것 방지
+    doReturn();
+  } else if (e.key === "Escape") {
+    e.preventDefault(); closeModal("modal-return");
+  }
+});
 
 // ── 대여 모드 전환 ──
 function setRentMode(mode) {
@@ -577,6 +610,7 @@ function setRentMode(mode) {
   if (mode === "book") desc.textContent = "책을 스캔하면 학생을 선택해서 대여해요";
   else desc.textContent = "학생을 먼저 고정하고 책을 연속으로 스캔해서 여러 권 대여해요";
   if (mode === "student") renderSelClasses();
+  focusScan();
 }
 
 // ── 책 먼저 스캔 모드 ──
@@ -622,6 +656,7 @@ function processScan() {
 function cancelBookRent() {
   pendingISBN=null; pendingSid=null; selClass=null;
   document.getElementById("rent-wrap").style.display="none";
+  focusScan();
 }
 
 function renderRentClasses() {
@@ -772,13 +807,16 @@ async function execRent(sid, isbn, days) {
     else { showAlert("scan-alert-s","✓ ["+b.title+"] 대여 완료 (반납예정: "+fmtD(due.toISOString())+")","ok"); document.getElementById("scan-field-s").focus(); }
     renderScanPage();
   } catch(e) { showAlert(rentMode==="book"?"scan-alert":"scan-alert-s","저장 중 오류가 발생했어요.","err"); }
+  focusScan();
 }
 
 // ── 반납 ──
 async function doReturn() {
+  if (returning) return;
   var loan=null;
   for(var i=0;i<loans.length;i++) if(loans[i].id===window._retLoanId){loan=loans[i];break;}
   if (!loan) return;
+  returning = true;
   try {
     await supa("PATCH","loans",{returned_at:new Date().toISOString()},"id=eq."+loan.id);
     loan.returned_at=new Date().toISOString();
@@ -789,6 +827,7 @@ async function doReturn() {
     showAlert("scan-alert","✓ ["+(b?b.title:loan.isbn)+"] 반납 완료 ("+(s?s.name:"")+")","ok");
     renderScanPage();
   } catch(e){showAlert("scan-alert","저장 중 오류가 발생했어요.","err");}
+  finally { returning = false; focusScan(); }
 }
 
 async function quickReturn(lid) {
@@ -798,11 +837,13 @@ async function quickReturn(lid) {
   var s=null,b=null;
   for(var i=0;i<students.length;i++) if(students[i].id===loan.student_id){s=students[i];break;}
   for(var i=0;i<books.length;i++) if(books[i].isbn===loan.isbn){b=books[i];break;}
-  if (!confirm("["+(b?b.title:loan.isbn)+"] ("+(s?s.name:"")+") 반납 처리할까요?")) return;
+  if (!confirm("["+(b?b.title:loan.isbn)+"] ("+(s?s.name:"")+") 반납 처리할까요?")) { focusScan(); return; }
   try {
     await supa("PATCH","loans",{returned_at:new Date().toISOString()},"id=eq."+lid);
     loan.returned_at=new Date().toISOString(); renderScanPage();
+    showAlert("scan-alert","✓ ["+(b?b.title:loan.isbn)+"] 반납 완료 ("+(s?s.name:"")+")","ok");
   } catch(e){alert("저장 중 오류가 발생했어요.");}
+  focusScan();
 }
 
 // ── 대여 취소 ──
@@ -830,6 +871,7 @@ async function doCancel() {
     showAlert("scan-alert","대여가 취소됐어요.","warn");
     renderScanPage();
   } catch(e){alert("오류가 발생했어요.");}
+  focusScan();
 }
 
 function renderScanPage(){updateStats();renderOverdue();renderRenting();}
